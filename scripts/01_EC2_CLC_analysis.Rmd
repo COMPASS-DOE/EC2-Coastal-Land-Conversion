@@ -590,49 +590,23 @@ knitr::kable(
 ```
 
 Now, lets find and aggregate some watershed scale soil properties!
+
 # Part 2: Database data 
 
-```{r set up to extract data, eval=FALSE}
-library(sf)
-library(soilDB)
-library(terra)
+```{r ssurgo download}
 
-HUC_shp_ea <- st_transform(HUC_shp, 5070)
+source("~/GitHub/EC2-Coastal-Land-Conversion/exploratory/workflows/ssurgo_part2/download_missing_ssurgo.R")
 
-# 1) Request mukey grid again (start a bit coarser if needed)
-mukey_r <- mukey.wcs(aoi = HUC_shp_ea, db = "gSSURGO", res = 150)
-
-# 2) Convert -> write to disk -> read back (forces values to exist)
-tmp <- tempfile(fileext = ".tif")
-writeRaster(rast(mukey_r), tmp, overwrite = TRUE)
-
-mukey_rast <- rast(tmp)
-
-# 3) Confirm it now has values
-hasValues(mukey_rast)
-global(mukey_rast, "notNA", na.rm = TRUE)
+run_ssurgo_download(download = TRUE)
 ```
 
+```{r gridded ssurgo}
+source("~/GitHub/EC2-Coastal-Land-Conversion/exploratory/workflows/gssurgo_part2/gssurgo_part2.R")
 
-bulk density (dbthirdbar_r)
-clay (claytotal_r)
-sand (sandtotal_r)
-available water capacity (awc_r)
+run_gssurgo_part2()
 
-```{r pull data, eval = FALSE}
-vars <- c("dbthirdbar_r", "claytotal_r", "sandtotal_r", "awc_r")
+```
+```{r outputs gSSURGO}
+source("~/GitHub/EC2-Coastal-Land-Conversion/exploratory/workflows/gssurgo_part2/print_gssurgo_results.R")
 
-# Example: fetch property table for mukeys you have in your grid
-# (you’ll need to extract unique mukeys from the mukey raster first)
-mukeys <- sort(unique(values(mukey_rast)))
-mukeys <- mukeys[!is.na(mukeys)]
-
-prop <- get_SDA_property(
-  mukeys = mukeys,
-  property = vars,
-  top_depth = 0,
-  bottom_depth = 30,
-  method = "Dominant Component",
-  agg.method = "Depth Weighted Average"
-)
 ```
